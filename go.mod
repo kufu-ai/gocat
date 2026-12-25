@@ -3,7 +3,7 @@ module github.com/zaiminc/gocat
 go 1.27.5
 
 require (
-	github.com/aws/aws-sdk-go v1.49.2
+	github.com/aws/aws-sdk-go v1.55.8
 	github.com/davinci-std/kanvas v0.11.1
 	github.com/go-git/go-billy/v5 v5.9.0
 	github.com/go-git/go-git/v5 v5.19.2
