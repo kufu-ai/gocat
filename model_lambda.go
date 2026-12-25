@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/aws/aws-sdk-go/service/lambda"
 )
@@ -49,7 +49,7 @@ func (self ModelLambda) Deploy(pj DeployProject, phase string, option DeployOpti
 
 	res, err := lambda.Invoke(pj.FuncName(), payload)
 	if res.FunctionError != nil {
-		return o, fmt.Errorf(string(res.Payload))
+		return o, errors.New(string(res.Payload))
 	}
 
 	return ModelLambdaDeployOutput(*res), err

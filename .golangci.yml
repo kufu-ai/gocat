@@ -1,0 +1,9 @@
+version: "2"
+linters:
+  settings:
+    staticcheck:
+      # Keep v1's correctness and simplification checks.
+      checks: ["SA*", "S1*"]
+  exclusions:
+    presets:
+      - std-error-handling
