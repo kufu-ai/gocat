@@ -18,9 +18,9 @@ import (
 	"github.com/zaiminc/gocat/deploy"
 
 	corev1 "k8s.io/api/core/v1"
-	kerrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/tools/clientcmd"
 )
 
 var project1ConfigMap = corev1.ConfigMap{
@@ -102,12 +102,25 @@ func TestSlackLockUnlock(t *testing.T) {
 		t.Skip()
 	}
 
+	path := os.Getenv("GOCAT_TEST_KUBECONFIG")
+	if path == "" {
+		t.Skip("GOCAT_TEST_KUBECONFIG is not set")
+	}
+	cfg, err := clientcmd.LoadFromFile(path)
+	require.NoError(t, err)
+	require.Regexp(t, "^kind-", cfg.CurrentContext, "expected a kind test cluster")
+	t.Setenv("KUBECONFIG", path)
+	// NewProjectList reads RecommendedHomeFile directly in local mode.
+	homeFile := clientcmd.RecommendedHomeFile
+	clientcmd.RecommendedHomeFile = path
+	t.Cleanup(func() { clientcmd.RecommendedHomeFile = homeFile })
+
 	var k = &deploy.Kubernetes{}
 	clientset, err := k.ClientSet()
 	require.NoError(t, err)
 
-	ns := getNamespace()
-	setupNamespace(t, clientset, ns)
+	ns := setupNamespace(t, clientset)
+	t.Setenv("CONFIG_NAMESPACE", ns)
 	setupConfigMaps(t, clientset, ns, configMaps...)
 
 	messages := make(chan message, 10)
@@ -213,9 +226,7 @@ func TestSlackLockUnlock(t *testing.T) {
 
 	userList := UserList{github: gh, slackClient: s}
 	// Set LOCAL so that NewProjectList uses the local kubeconfig
-	local := os.Getenv("LOCAL")
-	os.Setenv("LOCAL", "true")
-	defer os.Setenv("LOCAL", local)
+	t.Setenv("LOCAL", "true")
 	projectList := NewProjectList()
 	interactorContext := InteractorContext{
 		projectList: &projectList,
@@ -603,44 +614,22 @@ type text struct {
 	Text string `json:"text"`
 }
 
-func setupNamespace(t *testing.T, clientset kubernetes.Interface, name string) {
-	ns := &corev1.Namespace{
-		ObjectMeta: metav1.ObjectMeta{
-			Name: name,
-		},
-	}
-	_, err := clientset.CoreV1().Namespaces().Create(context.Background(), ns, metav1.CreateOptions{})
-	if kerrors.IsAlreadyExists(err) {
-		_, err = clientset.CoreV1().Namespaces().Update(context.Background(), ns, metav1.UpdateOptions{})
-		require.NoError(t, err)
-	}
+func setupNamespace(t *testing.T, clientset kubernetes.Interface) string {
+	t.Helper()
+	ns, err := clientset.CoreV1().Namespaces().Create(context.Background(), &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{GenerateName: "gocat-test-"},
+	}, metav1.CreateOptions{})
+	require.NoError(t, err)
 	t.Cleanup(func() {
-		if err := clientset.CoreV1().Namespaces().Delete(context.Background(), ns.Name, metav1.DeleteOptions{}); err != nil {
-			t.Logf("failed to delete namespace %s: %v", ns.Name, err)
-		}
+		require.NoError(t, clientset.CoreV1().Namespaces().Delete(context.Background(), ns.Name, metav1.DeleteOptions{}))
 	})
+	return ns.Name
 }
 
 func setupConfigMaps(t *testing.T, clientset kubernetes.Interface, ns string, configMaps ...corev1.ConfigMap) {
+	t.Helper()
 	for _, cm := range configMaps {
-		cm := cm
 		_, err := clientset.CoreV1().ConfigMaps(ns).Create(context.Background(), &cm, metav1.CreateOptions{})
-		if kerrors.IsAlreadyExists(err) {
-			_, err = clientset.CoreV1().ConfigMaps(ns).Update(context.Background(), &cm, metav1.UpdateOptions{})
-			require.NoError(t, err)
-		}
-		t.Cleanup(func() {
-			if err := clientset.CoreV1().ConfigMaps(ns).Delete(context.Background(), cm.Name, metav1.DeleteOptions{}); err != nil {
-				t.Logf("failed to delete config map %s: %v", cm.Name, err)
-			}
-		})
+		require.NoError(t, err)
 	}
-}
-
-func getNamespace() string {
-	ns := os.Getenv("CONFIG_NAMESPACE")
-	if ns == "" {
-		ns = "default"
-	}
-	return ns
 }
