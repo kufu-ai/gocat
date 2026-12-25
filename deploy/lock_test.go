@@ -28,9 +28,7 @@ func TestLockUnlock(t *testing.T) {
 		}
 	}()
 
-	prevKubeconfig := os.Getenv("KUBECONFIG")
-	os.Setenv("KUBECONFIG", kubeconfigPath)
-	defer os.Setenv("KUBECONFIG", prevKubeconfig)
+	t.Setenv("KUBECONFIG", kubeconfigPath)
 
 	ctx := context.Background()
 
@@ -86,9 +84,7 @@ func TestDescribeLocks(t *testing.T) {
 		now: now,
 	}
 
-	prevKubeconfig := os.Getenv("KUBECONFIG")
-	os.Setenv("KUBECONFIG", kubeconfigPath)
-	defer os.Setenv("KUBECONFIG", prevKubeconfig)
+	t.Setenv("KUBECONFIG", kubeconfigPath)
 
 	ctx := context.Background()
 
