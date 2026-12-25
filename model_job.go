@@ -185,10 +185,6 @@ func upsertEnv(envs []corev1.EnvVar, env corev1.EnvVar) []corev1.EnvVar {
 	return out
 }
 
-func init() {
-	rand.Seed(time.Now().UnixNano())
-}
-
 var letters = []rune("abcdefghijklmnopqrstuvwxyz1234567890")
 
 func RandString(n int) string {
