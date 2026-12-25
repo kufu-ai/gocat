@@ -6,7 +6,7 @@ workflows:
     '.github/workflows/docker-publish.yml':
         - 'actions/checkout@v3.7.0'
         - 'docker/setup-buildx-action@v2.10.0'
-        - 'docker/setup-qemu-action@v2.2.0'
+        - 'docker/setup-qemu-action@v4.4.0'
     '.github/workflows/test.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-go@v7.1.0'
@@ -35,9 +35,9 @@ dependencies:
         commit: 'sha1-885d1462b80bc1c1c7f0b00334ad271f09369c55'
         owner_id: 5429470
         repo_id: 288485773
-    'docker/setup-qemu-action@v2.2.0':
-        ref: 'v2.2.0'
-        commit: 'sha1-2b82ce82d56a2a04d2637cd93a637ae1b359c0a7'
+    'docker/setup-qemu-action@v4.4.0':
+        ref: 'v4.4.0'
+        commit: 'sha1-99012661954931238ded8c8b007157a8430204e1'
         owner_id: 5429470
         repo_id: 288487894
     'golangci/golangci-lint-action@v9.3.0':
